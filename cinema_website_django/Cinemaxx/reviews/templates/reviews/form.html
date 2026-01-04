@@ -1,0 +1,5 @@
+<form action="{% url 'reviews:add_review' movie.id %}" method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Оставить отзыв</button>
+</form>

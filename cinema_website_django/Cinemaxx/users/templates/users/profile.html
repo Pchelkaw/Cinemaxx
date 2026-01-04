@@ -1,0 +1,144 @@
+{% extends "movies/base.html" %}
+{% load static %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'css/users/profile.css' %}">
+{% endblock %}
+
+{% block content %}
+  <main class="profile-main">
+    <section class="profile-banner">
+      <div class="profile-left">
+        <div class="avatar-container">
+          {% if user.avatar %}
+            <img class="avatar" src="{{ user.avatar.url }}" alt="User avatar">
+          {% else %}
+            <img class="avatar" src="{% static 'icons/default_avatar.jpg' %}" alt="User avatar">
+          {% endif %}
+          <label for="avatarInput" class="avatar-change-btn">Change</label>
+          <input type="file" id="avatarInput" name="avatar" accept="image/*" style="display: none;" class="avatar-input">
+        </div>
+      </div>
+      <div class="profile-info">
+        <h1 class="full-name">{{ user.full_name }}  </h1>
+        <p class="email">{{ user.email }}</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- profile details section -->
+  <section class="profile-details">
+    <div class="profile-container">
+      <aside class="profile-sidebar">
+        <div class="sidebar-card">
+          <nav class="side-nav">
+            <a href="#" class="side-link active">My profile</a>
+            <a href="#" class="side-link">Order history</a>
+          </nav>
+
+          <div class="logout-area">
+            <a href="{% url 'users:logout' %}" class="logout-btn">Logout</a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="profile-panel">
+        <!-- Profile view -->
+  
+          <div class="panel-profile panel-view">
+            <div class="panel-header">
+              <h2>My profile</h2>
+            </div>
+            <form action="{% url 'users:profile' %}" method="post" enctype="multipart/form-data" id="profileForm">
+            {% csrf_token %}
+              <div class="panel-body">
+                <div class="field-row">
+                  <div class="label">Full Name</div>
+                  <div class="value">
+                    <strong class="display-text">{{ user.full_name }}</strong>
+                    <input type="text" name="full_name" value="{{ user.full_name }}" class="edit-input hidden" placeholder="Full Name">
+                  </div>
+                  <div class="actions">
+                    <button type="button" class="edit-btn" data-field="full_name">Edit</button>
+                    <button type="button" class="save-btn hidden" data-field="full_name">Save</button>
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="label">Email</div>
+                  <div class="value">
+                    <strong class="display-text">{{ user.email }}</strong>
+                    <input type="email" name="email" value="{{ user.email }}" class="edit-input hidden" placeholder="Email" disabled>
+                  </div>
+                  <div class="actions">
+                    <button type="button" class="edit-btn" data-field="email">Edit</button>
+                    <button type="button" class="save-btn hidden" data-field="email">Save</button>
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="label">Phone Number</div>
+                  <div class="value">
+                    <strong class="display-text">{{ user.phone_number }}</strong>
+                    <input type="tel" name="phone_number" value="{{ user.phone_number }}" class="edit-input hidden" placeholder="Phone Number">
+                  </div>
+                  <div class="actions">
+                    <button type="button" class="edit-btn" data-field="phone_number">Edit</button>
+                    <button type="button" class="save-btn hidden" data-field="phone_number">Save</button>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </div>
+
+        <!-- Orders view (hidden by default) -->
+        <div class="panel-orders panel-view" style="display:none;">
+          <div class="panel-header">
+            <h2>Order history</h2>
+          </div>
+
+          <div class="orders-controls">
+            <button class="tab-btn active" data-tab="active">Active orders</button>
+            <button class="tab-btn" data-tab="past">Past orders</button>
+          </div>
+
+          <div class="orders-list">
+            <!-- Active orders list (default) -->
+            <div class="orders-active" data-list="active">
+              <!-- single ticket card -->
+              <div class="ticket-card">
+                <div class="ticket-qr">
+                  <img src="{% static 'icons/qr.png' %}" alt="QR code" />
+                </div>
+                <div class="ticket-banner">
+                  <img src="{% static 'icons/ticket-banner.png' %}" alt="Movie banner" />
+                  <div class="ticket-meta">
+                    <div class="movie-title">Qaitadan 14+</div>
+                    <div class="seat-row">ROW <span><strong>7</strong></span> &nbsp; SEAT <span><strong>8</strong></span></div>
+                  </div>
+                  <div class="ticket-side">
+                    <div class="ticket-date">DATE <br> <strong>17</strong> sep</div>
+                    <div class="ticket-time">TIME <br><strong>18:00</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Past orders list (initially empty) -->
+            <div class="orders-past" data-list="past">
+              <div class="orders-empty">
+                <div class="empty-illustration" aria-hidden="true">🎟️</div>
+                <h3>You don't have any past orders</h3>
+                <p class="muted">Looks like you haven't purchased any tickets yet. Your past orders will appear here.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block js %}
+  <script src="{% static 'js/script.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,230 @@
+{% extends "movies/base.html" %}
+{% load static %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/movies/movies.css' %}" /> 
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+
+<section class="poster" id="poster">
+  {% for movie in hero_movies %}
+  <div class="hero-slide {% if forloop.first %}active{% endif %}">
+    
+    {% if movie.poster %}
+    <img src="{{ movie.poster.url }}" alt="{{ movie.title }}" class="hero-bg-img">
+    {% endif %}
+    
+    <div class="content">
+      <h1 class="title">{{ movie.title }}</h1>
+      <p class="description">{{ movie.description }}</p>
+
+      <div class="buttons">
+        <button class="play-btn">
+          <img src="{% static 'icons/play now icon.png' %}" alt="">
+          Play Now
+        </button>
+        <button class="icon-btn"><img src="{% static 'icons/add icon.png' %}"></button>
+        <button class="icon-btn"><img src="{% static 'icons/like icon.png' %}"></button>
+        <button class="icon-btn"><img src="{% static 'icons/sound icon.png' %}"></button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="dots" id="dots">
+    {% for movie in hero_movies %}
+      <div class="dot {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}"></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="trending">
+    <h2 class="trending-title"><span class="red-line">|</span> Trending Now</h2>
+
+    <div class="trending-slider-container">
+        <button class="trend-arrow left" id="trendPrev">&#10094;</button>
+
+        <div class="trend-window">
+            <div class="trend-slider" id="trendSlider">
+                
+                {% for movie in trending %}
+                <div class="trend-card">
+                    <div class="trend-poster">
+                        {% if movie.poster %}
+                            <img src="{{ movie.poster.url }}" alt="{{ movie.title }}">
+                        {% endif %}
+                    </div>
+                    <div class="trend-tags">
+                        <span class="trend-tag {{ movie.genres.all.0.name|lower }}">
+                            {{ movie.genres.all.0.name }}
+                        </span>
+                        <span class="trend-age">{{ movie.age_rating }}</span>
+                    </div>
+                    <h3 class="trend-name">{{ movie.title }}</h3>
+                    <p class="trend-date">In cinemas {{ movie.release_date|date:"d.m.Y" }}</p>
+                </div>
+                
+                {% endfor %}
+
+            </div>
+        </div>
+
+        <button class="trend-arrow right" id="trendNext">&#10095;</button>
+    </div>
+</section>
+<section class="coming-soon-section">
+  <div class="coming-header">
+    <h2 class="coming-title"><span class="red-line">|</span> Coming soon</h2>
+  </div>
+  <div class="coming-container" id="comingContainer">
+    {% for movie in coming_soon_movies %}
+    <div class="coming-card">
+      {% if movie.poster %}
+      <img src="{{ movie.poster.url }}" alt="{{ movie.title }}">
+      {% endif %}
+      <div class="release-box">Released at {{ movie.release_date|date:"d M, Y" }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<div class="horizontal-row">
+  <section class="ticket-banner">  
+    <div class="banner-content">
+      <div class="text-content">
+        <h1>Book Your Tickets Today!</h1>
+        <p>Don’t miss the latest blockbusters on the big screen with stunning sound and picture quality.</p>
+      </div>
+      <a href="#" class="book-btn">Book Now</a>
+    </div>
+  </section>
+</div>
+
+<script>
+  (function() {
+    const slider = document.getElementById("trendSlider");
+    const nextBtn = document.getElementById("trendNext");
+    const prevBtn = document.getElementById("trendPrev");
+
+    const visible = 5;                         
+    const originals = Array.from(slider.children); 
+
+    if (originals.length <= visible) {
+      
+      return;
+    }
+
+    const prependClones = originals.slice(-visible).map(node => node.cloneNode(true));
+    const appendClones  = originals.slice(0, visible).map(node => node.cloneNode(true));
+
+    prependClones.forEach(clone => slider.insertBefore(clone, slider.firstChild));
+    appendClones.forEach(clone => slider.appendChild(clone));
+
+    const totalItems = slider.children.length;       
+    const originalCount = originals.length;
+
+    function calcStep() {
+      const firstRect = slider.children[0].getBoundingClientRect();
+      const secondRect = slider.children[1].getBoundingClientRect();
+      const step = Math.round(secondRect.left - firstRect.left); 
+      return step;
+    }
+
+    let step = calcStep();
+
+    window.addEventListener('resize', () => {
+      step = calcStep();
+    
+      slider.style.transition = 'none';
+      slider.style.transform = `translateX(${-currentIndex * step}px)`;
+    
+      slider.getBoundingClientRect();
+      slider.style.transition = '';
+    });
+
+    
+    let currentIndex = visible;
+    slider.style.transform = `translateX(${-currentIndex * step}px)`;
+
+    
+    let isAnimating = false;
+    function goToIndex(idx) {
+      if (isAnimating) return;
+      isAnimating = true;
+      slider.style.transition = 'transform 0.35s ease';
+      currentIndex = idx;
+      slider.style.transform = `translateX(${-currentIndex * step}px)`;
+    }
+
+    nextBtn.addEventListener('click', () => {
+      goToIndex(currentIndex + 1);
+    });
+
+    prevBtn.addEventListener('click', () => {
+      goToIndex(currentIndex - 1);
+    });
+
+    slider.addEventListener('transitionend', () => {
+      isAnimating = false;
+
+      
+      if (currentIndex === visible + originalCount) {
+      
+        slider.style.transition = 'none';
+        currentIndex = visible;
+        slider.style.transform = `translateX(${-currentIndex * step}px)`;
+
+        slider.getBoundingClientRect();
+        slider.style.transition = 'transform 0.35s ease';
+        return;
+      }
+
+      if (currentIndex === 0) {
+        
+        slider.style.transition = 'none';
+        currentIndex = originalCount;
+        slider.style.transform = `translateX(${-currentIndex * step}px)`;
+        slider.getBoundingClientRect();
+        slider.style.transition = 'transform 0.35s ease';
+        return;
+      }
+    });
+
+    let startX = 0;
+    let deltaX = 0;
+    let isDown = false;
+
+    slider.addEventListener('pointerdown', e => {
+      isDown = true;
+      startX = e.clientX;
+      slider.style.transition = 'none';
+    });
+    window.addEventListener('pointermove', e => {
+      if (!isDown) return;
+      deltaX = e.clientX - startX;
+      slider.style.transform = `translateX(${ -currentIndex * step + deltaX }px)`;
+    });
+    window.addEventListener('pointerup', () => {
+      if (!isDown) return;
+      isDown = false;
+      slider.style.transition = 'transform 0.25s ease';
+      if (Math.abs(deltaX) > step / 4) {
+      
+        if (deltaX < 0) goToIndex(currentIndex + 1);
+        else goToIndex(currentIndex - 1);
+      } else {
+        
+        slider.style.transform = `translateX(${-currentIndex * step}px)`;
+      }
+      deltaX = 0;
+    });
+
+  })();
+</script>
+
+{% endblock %}
+
+{% block js %}
+<script src="{% static 'movies/poster.js' %}"></script>
+{% endblock %}

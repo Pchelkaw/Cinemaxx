@@ -1,0 +1,270 @@
+{% extends "movies/base.html" %}
+{% load static %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/movies/style.css' %}" /> 
+{% endblock %}
+
+{% block content %}
+    {% if movie %}
+    <div class="video-container">
+      <img src="{% static 'pics/film description.png' %}" alt="Qaitadan Thumbnail" class="thumbnail" id="thumbnail">
+      
+      <div class="play-button" id="playButton">
+        <div class="triangle"></div>
+      </div>
+      
+      <video id="filmVideo" class="film-video" controls>
+        {% if movie.trailer %}
+          <source src="{{ movie.trailer.url }}" type="video/mp4" />
+        {% else %}
+          <source src="{% static 'videos/трейлер кайтадан.mp4' %}" type="video/mp4" />
+        {% endif %}
+      </video>
+      
+      <div class="film-info">
+        <span class="tag">Film</span>
+        <span class="tag">{{ movie.age_rating }}</span>
+        <h2>{{ movie.title|upper }}</h2>
+      </div>
+    </div>
+    <script src="{% static 'js/video.js' %}"></script>
+    
+    <section class="film-description">
+      <div class="poster">
+        <img src="{{ movie.poster.url }}" alt="Poster">
+      </div>
+
+    <div class="details">
+      <h1>{{ movie.title|upper }}</h1>
+      <p class="genre">
+        {% if movie.genre %}
+          {{ movie.genre.name }}
+        {% else %}
+          No genre
+        {% endif %}
+      </p>
+
+      <div class="meta">
+        <p><strong>Year of production:</strong> <span>{{ movie.release_date|date:"F d, Y" }}</span></p>
+        <p><strong>Duration:</strong> <span>{{ movie.duration }} minutes</span></p>
+        {% if movie.directors %}
+          <p><strong>Director:</strong> <span>{{ movie.directors }}</span></p>
+        {% endif %}
+        {% if movie.cast %}
+          <p><strong>Cast:</strong> <span>{{ movie.cast }}</span></p>
+        {% endif %}
+      </div>
+
+      <h2>About the film</h2>
+      <p class="description">
+        {{ movie.description }}
+      </p>
+    </div>
+  </section>
+  <section class="rating-review-box">
+  <div class="rating-header">
+    <h2>User Rating</h2>
+    <div class="rating-score">{{ movie.rating }}<span>/10</span></div>
+  </div>
+
+  <div class="rating-static">★★★★★</div>
+
+  <h3 class="reviews-title">Reviews</h3>
+
+  <div class="review-item">
+    <div class="review-top">
+      <div class="review-user">User • Recently</div>
+      <div class="stars">★★★★★</div>
+    </div>
+    <p>No reviews yet. Be the first to review!</p>
+  </div>
+</section>
+<section class="schedule">
+  <h2 class="schedule-title">SCHEDULE</h2>
+  
+  {% if showtimes %}
+    <div class="schedule-dates" id="scheduleDates">
+      <!-- Dates from showtimes -->
+      {% regroup showtimes by start_time|date:"Y-m-d" as showtimes_by_date %}
+      {% for group in showtimes_by_date %}
+        <div class="date-item" data-date="{{ group.grouper }}">
+          {% with first_showtime=group.list.0 %}
+            {% with showtime_date=first_showtime.start_time %}
+              <p class="day">{{ showtime_date|date:"l"|upper }}</p>
+              <h3>{{ showtime_date|date:"d" }}</h3>
+              <p class="month">{{ showtime_date|date:"M" }}</p>
+            {% endwith %}
+          {% endwith %}
+        </div>
+      {% endfor %}
+    </div>
+    
+    <div class="date-icon">
+      <img src="{% static 'icons/icon right.png' %}" alt="icon" />
+    </div>
+    
+    <div class="hall">
+      <div class="time-slots" id="timeSlots" data-place-url="{% url 'tickets:place' %}">
+        {% regroup showtimes by start_time|date:"Y-m-d" as showtimes_by_date %}
+        {% for group in showtimes_by_date %}
+          {% for showtime in group.list %}
+            <a href="{% url 'tickets:place' %}?showtime_id={{ showtime.id }}" class="time" data-date="{{ group.grouper }}" data-time="{{ showtime.start_time|date:'H:i' }}" {% if not forloop.parentloop.first %}style="display: none;"{% endif %}>
+              {{ showtime.start_time|date:"H:i" }}<br><small>{{ showtime.hall.name }}</small>
+            </a>
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 20px; color: #999;">
+      <p>No showtimes available for this movie.</p>
+    </div>
+  {% endif %}
+</section>
+
+    {% else %}
+      <div style="text-align: center; padding: 40px; color: #999;">
+        <p>Movie not found.</p>
+        <a href="{% url 'movies:homepage' %}" style="color: #e74c3c; text-decoration: none;">Back to home</a>
+      </div>
+    {% endif %}
+
+<script>
+  // Handle date switching for showtimes
+  document.addEventListener('DOMContentLoaded', () => {
+    const dateItems = document.querySelectorAll('.date-item');
+    const timeSlots = document.getElementById('timeSlots');
+    
+    if (dateItems.length > 0) {
+      // Mark first date as active
+      dateItems[0].classList.add('active');
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dateItems[0].appendChild(dot);
+    }
+    
+    // Add click event to switch between dates
+    dateItems.forEach((dateItem, index) => {
+      dateItem.addEventListener('click', () => {
+        // Remove active class and dots from all date items
+        dateItems.forEach(item => {
+          item.classList.remove('active');
+          const existingDot = item.querySelector('.dot');
+          if (existingDot) {
+            existingDot.remove();
+          }
+        });
+        
+        // Add active class and dot to clicked item
+        dateItem.classList.add('active');
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        dateItem.appendChild(dot);
+        
+        // Update time slots for selected date
+        const selectedDate = dateItem.getAttribute('data-date');
+        const allTimeSlots = document.querySelectorAll('.time');
+        
+        allTimeSlots.forEach(slot => {
+          const slotDate = slot.getAttribute('data-date');
+          if (slotDate === selectedDate) {
+            slot.style.display = 'block';
+          } else {
+            slot.style.display = 'none';
+          }
+        });
+      });
+    });
+  });
+</script>
+
+<script>
+  // Make time slots clickable
+  document.addEventListener('DOMContentLoaded', () => {
+    const timeSlots = document.querySelectorAll('.time');
+    const timeSlotsContainer = document.getElementById('timeSlots');
+    const placeUrl = timeSlotsContainer ? timeSlotsContainer.getAttribute('data-place-url') : '/tickets/place/';
+    
+    timeSlots.forEach(slot => {
+      slot.style.cursor = 'pointer';
+      slot.addEventListener('click', () => {
+        // Remove active class from all time slots
+        timeSlots.forEach(s => s.classList.remove('active'));
+        
+        // Add active class to clicked time slot
+        slot.classList.add('active');
+        
+        // Get the selected time
+        const selectedTime = slot.textContent.trim();
+        console.log('Selected time:', selectedTime);
+        
+        // Redirect to place page with the selected time as a query parameter
+        window.location.href = placeUrl + '?time=' + encodeURIComponent(selectedTime);
+      });
+    });
+  });
+</script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const thumbnail = document.getElementById('thumbnail');
+    const playButton = document.getElementById('playButton');
+    const filmVideo = document.getElementById('filmVideo');
+
+    if (thumbnail && playButton && filmVideo) {
+      playButton.addEventListener('click', () => {
+      
+        thumbnail.style.display = 'none';
+        playButton.style.display = 'none';
+
+    
+        filmVideo.style.display = 'block';
+        filmVideo.play();
+      });
+    }
+  });
+</script>
+
+<script>
+  let selectedRating = 0;
+  const stars = document.querySelectorAll("#ratingStars span");
+  const reviewsContainer = document.getElementById("reviewsContainer");
+  const submitBtn = document.getElementById("submitReview");
+  const reviewText = document.getElementById("reviewText");
+
+  stars.forEach(star => {
+      star.addEventListener("click", () => {
+          selectedRating = star.dataset.value;
+
+          stars.forEach(s => s.classList.remove("selected"));
+          for(let i = 0; i < selectedRating; i++){
+              stars[i].classList.add("selected");
+          }
+      });
+  });
+
+  submitBtn.addEventListener("click", () => {
+      if (selectedRating == 0 || reviewText.value.trim() === "") {
+          alert("Please select a rating and write a review.");
+          return;
+      }
+
+      const review = document.createElement("div");
+      review.classList.add("review-item");
+
+      review.innerHTML = `
+          <div class="stars">${"★".repeat(selectedRating)}</div>
+          <p>${reviewText.value}</p>
+      `;
+
+      reviewsContainer.prepend(review);
+
+
+      reviewText.value = "";
+      selectedRating = 0;
+      stars.forEach(s => s.classList.remove("selected"));
+  });
+</script>
+
+{% endblock %}
